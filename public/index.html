@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PanenPay Agent — Stellar testnet escrow for produce orders</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f1a12; color: #e8f2e9; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { margin-bottom: 4px; } .sub { color: #9fc4a5; margin-top: 0; }
+  .card { background: #16261a; border: 1px solid #24402b; border-radius: 12px; padding: 16px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { padding: 8px 6px; border-bottom: 1px solid #24402b; text-align: left; }
+  a { color: #7ee2a0; } .badge { padding: 2px 8px; border-radius: 99px; font-size: 12px; background: #24402b; }
+  select, input, button { font-size: 16px; padding: 8px; border-radius: 8px; border: 1px solid #35573d; background: #0f1a12; color: #e8f2e9; }
+  button { background: #1e7a3c; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🥬 PanenPay Agent</h1>
+  <p class="sub">Escrow micro-payments for farm produce orders on <strong>Stellar testnet</strong>.
+  Buyer deposits → farmer delivers → agent releases (farmer + 2% cooperative fee, one atomic tx) or refunds.</p>
+
+  <div class="card">
+    <h2>Quote an order</h2>
+    <select id="crop"></select>
+    <input id="kg" type="number" value="10" min="1" style="width:80px"> kg
+    <button onclick="quote()">Quote</button>
+    <p id="quoteOut"></p>
+  </div>
+
+  <div class="card"><h2>Account balances (testnet XLM)</h2><div id="balances">loading…</div></div>
+  <div class="card"><h2>Orders</h2><div id="orders">loading…</div></div>
+  <p class="sub">Testnet only — no real money. Order terms are committed on-chain as a SHA-256 memo hash.</p>
+</main>
+<script>
+const fmt = n => Number(n).toLocaleString('en-US');
+async function quote() {
+  const crop = document.getElementById('crop').value;
+  const kg = document.getElementById('kg').value;
+  const q = await (await fetch(`/api/quote?crop=${crop}&kg=${kg}`)).json();
+  document.getElementById('quoteOut').textContent =
+    `${q.kg} kg ${q.crop} @ Rp${fmt(q.priceIdrPerKg)}/kg = Rp${fmt(q.totalIdr)} = ${q.totalXlm} XLM ` +
+    `(farmer ${q.farmerReceivesXlm}, coop fee ${q.coopFeeXlm})`;
+}
+(async () => {
+  const prices = await (await fetch('/api/prices')).json();
+  document.getElementById('crop').innerHTML =
+    Object.entries(prices).map(([c, p]) => `<option value="${c}">${c} — Rp${fmt(p)}/kg</option>`).join('');
+  quote();
+  const b = await (await fetch('/api/balances')).json();
+  document.getElementById('balances').innerHTML = b.error ? b.error :
+    '<table>' + Object.entries(b).map(([r, v]) =>
+      `<tr><td>${r}</td><td>${v.xlm} XLM</td><td><a target="_blank" href="https://stellar.expert/explorer/testnet/account/${v.publicKey}">${v.publicKey.slice(0, 8)}…</a></td></tr>`).join('') + '</table>';
+  const orders = await (await fetch('/api/orders')).json();
+  document.getElementById('orders').innerHTML = !orders.length ? 'No orders yet — run <code>npm run demo</code>.' :
+    '<table><tr><th>Order</th><th>Status</th><th>Terms</th><th>Transactions</th></tr>' +
+    orders.map(o => `<tr><td>${o.id}</td><td><span class="badge">${o.status}</span></td>
+      <td>${o.kg} kg ${o.crop} · ${o.totalXlm} XLM</td>
+      <td>${Object.entries(o.txs).map(([k, h]) => `<a target="_blank" href="https://stellar.expert/explorer/testnet/tx/${h}">${k}</a>`).join(' · ')}</td></tr>`).join('') + '</table>';
+})();
+</script>
+</body>
+</html>
