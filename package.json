@@ -1,0 +1,17 @@
+{
+  "name": "panenpay-agent",
+  "version": "1.0.0",
+  "description": "PanenPay Agent — escrow micro-payments for farm produce orders on Stellar testnet",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "demo": "node src/cli.mjs demo",
+    "setup": "node src/cli.mjs setup",
+    "quote": "node src/cli.mjs quote",
+    "status": "node src/cli.mjs status",
+    "serve": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": { "@stellar/stellar-sdk": "^13.0.0" }
+}
